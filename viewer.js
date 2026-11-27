@@ -55,7 +55,7 @@
     throw Error('The PLY header is incomplete or too large.');
   }
 
-  function decode(buffer) {
+  function decode(buffer, bounds) {
     const bytes = new Uint8Array(buffer);
     if (bytes[0] !== 112 || bytes[1] !== 108 || bytes[2] !== 121) throw Error('Expected a PLY point cloud.');
     const {format, elements, start} = readHeader(bytes);
@@ -150,8 +150,12 @@
       }
     }
     if (!count) throw Error('No finite XYZ coordinates are available to display.');
-    const center = high.map((v, i) => (v + low[i]) / 2);
-    const radius = Math.hypot(...high.map((v, i) => (v - low[i]) / 2)) || 1;
+    const useSharedBounds = Array.isArray(bounds?.center) && bounds.center.length === 3
+      && bounds.center.every(Number.isFinite) && Number.isFinite(bounds.radius) && bounds.radius > 0;
+    const center = useSharedBounds ? bounds.center : high.map((v, i) => (v + low[i]) / 2);
+    const radius = useSharedBounds ? bounds.radius : Math.hypot(...high.map((v, i) => (v - low[i]) / 2)) || 1;
+    const extent = Math.max(1, Math.hypot(...high.map((v, i) =>
+      Math.max(Math.abs(v - center[i]), Math.abs(low[i] - center[i])))) / radius);
     const points = new Float32Array(count * 3);
     const colors = new Uint8Array(count * 3);
     const colorMax = indices.slice(3).map(i => {
@@ -169,13 +173,14 @@
         colors[k+a] = Math.round(Math.max(0,Math.min(255,v)));
       }
     }
-    return {points, colors, total:vertex.count};
+    return {points, colors, total:vertex.count, extent};
   }
 
   if (typeof document === 'undefined') {
     self.onmessage = async event => {
       try {
-        const response = await fetch(event.data);
+        const {url, bounds} = typeof event.data === 'string' ? {url:event.data} : event.data;
+        const response = await fetch(url);
         if (!response.ok) throw Error('The point cloud could not be downloaded.');
         if (Number(response.headers.get('content-length')) > maxBytes) throw Error('Maximum PLY size is 64 MiB.');
         const reader = response.body.getReader();
@@ -194,7 +199,7 @@
         const data = new Uint8Array(length);
         let cursor = 0;
         for (const chunk of chunks) { data.set(chunk, cursor); cursor += chunk.length; }
-        const cloud = decode(data.buffer);
+        const cloud = decode(data.buffer, bounds);
         self.postMessage(cloud, [cloud.points.buffer, cloud.colors.buffer]);
       } catch (error) { self.postMessage({error: error.message || 'Unable to open this point cloud.'}); }
     };
@@ -202,7 +207,7 @@
   }
 
   const scriptURL = document.currentScript?.src || '/viewer.js';
-  window.showPointCloud = function (container, url) {
+  window.showPointCloud = function (container, url, options = {}) {
     const root = document.createElement('div');
     const canvas = document.createElement('canvas');
     const status = document.createElement('div');
@@ -219,7 +224,7 @@
     status.textContent = 'Loading point cloud…';
     root.append(canvas,tools,status);
     container.replaceChildren(root);
-    let yaw = 0, pitch = 0, zoom = 1;
+    const camera = options.camera || {yaw:0, pitch:0, zoom:1};
     let cloud, draw, release = () => {}, frame = 0, disposed = false, worker;
     const inputs = new AbortController();
     const listen = (target, type, handler, opts={}) => target.addEventListener(type,handler,{...opts,signal:inputs.signal});
@@ -231,12 +236,12 @@
         const w = Math.max(1,Math.round(canvas.clientWidth*dpr));
         const h = Math.max(1,Math.round(canvas.clientHeight*dpr));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        draw(w,h,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch),zoom,dpr);
+        draw(w,h,Math.cos(camera.yaw),Math.sin(camera.yaw),Math.cos(camera.pitch),Math.sin(camera.pitch),camera.zoom,dpr);
       });
     }
-    function scale(factor) { zoom=Math.max(0.1,Math.min(15,zoom*factor)); invalidate(); }
-    function rotate(x,y) { yaw+=x; pitch+=y; invalidate(); }
-    function reset() { yaw=0; pitch=0; zoom=1; invalidate(); }
+    function scale(factor) { camera.zoom=Math.max(0.025,Math.min(15,camera.zoom*factor)); invalidate(); }
+    function rotate(x,y) { camera.yaw+=x; camera.pitch+=y; invalidate(); }
+    function reset() { Object.assign(camera,{yaw:0,pitch:0,zoom:1}); invalidate(); }
     for (const [label, action] of [['Zoom in',()=>scale(1.25)],['Zoom out',()=>scale(0.8)],['Reset view',reset]]) {
       const button = document.createElement('button');
       button.type='button'; button.textContent=label;
@@ -287,14 +292,15 @@
         const program=gl.createProgram();
         resources.push(()=>gl.deleteProgram(program));
         release=()=>{ resources.reverse().forEach(remove=>remove()); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
-        gl.attachShader(program,shader(gl.VERTEX_SHADER,`attribute vec3 pos, rgb; uniform vec4 rotation; uniform vec3 screen; varying vec3 color;
+        gl.attachShader(program,shader(gl.VERTEX_SHADER,`attribute vec3 pos, rgb; uniform vec4 rotation; uniform vec3 screen; uniform float depthScale; varying vec3 color;
           void main(){float x=rotation.x*pos.x+rotation.y*pos.z;float z=rotation.x*pos.z-rotation.y*pos.x;
           float y=rotation.z*pos.y-rotation.w*z;z=rotation.w*pos.y+rotation.z*z;
-          gl_Position=vec4(x*screen.x,-y*screen.y,z*0.9,1.0); gl_PointSize=screen.z; color=rgb;}`));
+          gl_Position=vec4(x*screen.x,-y*screen.y,z*depthScale,1.0); gl_PointSize=screen.z; color=rgb;}`));
         gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 color; void main(){gl_FragColor=vec4(color,1.0);}'));
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('The point cloud shader could not start.');
         gl.useProgram(program);
+        gl.uniform1f(gl.getUniformLocation(program,'depthScale'),0.95/cloud.extent);
         for (const [name,array,type,normalized] of [['pos',cloud.points,gl.FLOAT,false],['rgb',cloud.colors,gl.UNSIGNED_BYTE,true]]) {
           const buffer=gl.createBuffer(); resources.push(()=>gl.deleteBuffer(buffer)); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
           gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);
@@ -339,7 +345,7 @@
         try { ready(e.data); } catch (e) { error(e.message); }
       };
       worker.onerror=()=>{ worker.terminate(); if (!disposed) error('The point cloud reader could not start.'); };
-      worker.postMessage(new URL(url,document.baseURI).href);
+      worker.postMessage({url:new URL(url,document.baseURI).href, bounds:options.bounds});
     } catch (e) { error('This browser could not open the point cloud reader.'); }
     return () => {
       if (disposed) return;

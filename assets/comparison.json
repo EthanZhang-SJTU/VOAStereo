@@ -1,0 +1,170 @@
+{
+  "scene": "Real06 · Frame 36",
+  "capture": {
+    "real": "./assets/depth/real-left.webp",
+    "simulation": "./assets/depth/registered-view.webp",
+    "overlay": "./assets/depth/registration-overlay.webp",
+    "caption": "Rectified Real06 frame 36 and the registered simulation rendered from the matched viewpoint.",
+    "figures": [
+      {
+        "caption": "A mobile LiDAR scan of the drained pool supplies the mesh for Isaac Sim. The simulator renders underwater stereo views, surface depth and validity masks.",
+        "id": "scan-to-simulation",
+        "image": "./assets/capture/scan-to-simulation.webp",
+        "alt": "Data collection workflow from scanning the drained pool to rendering paired images and depth."
+      },
+      {
+        "caption": "This figure from the paper pairs Real06 frame 36 with a registered simulation and shows the corresponding depth comparisons.",
+        "id": "registered-depth",
+        "image": "./assets/capture/real06-frame36-registration-depth.webp",
+        "alt": "Paper figure showing the real and simulated views, registration, reference depth and method predictions."
+      },
+      {
+        "caption": "The tracked underwater robot carries a stereo camera pair and three single-beam sonars. The right panel shows the robot in the fountain pool.",
+        "id": "capture-platform",
+        "image": "./assets/capture/platform-overview.webp",
+        "alt": "Sensor placement on the tracked robot and a photograph of its deployment in the pool."
+      }
+    ]
+  },
+  "depth": {
+    "input": "./assets/depth/real-left.webp",
+    "reference": "./assets/depth/reference.webp",
+    "methods": [
+      {
+        "id": "voastereo",
+        "label": "VOAStereo",
+        "image": "./assets/depth/voastereo.webp"
+      },
+      {
+        "id": "foundationstereo",
+        "label": "FoundationStereo",
+        "image": "./assets/depth/foundationstereo.webp"
+      },
+      {
+        "id": "monster",
+        "label": "MonSter · fine-tuned",
+        "image": "./assets/depth/monster.webp"
+      },
+      {
+        "id": "psmnet",
+        "label": "PSMNet · fine-tuned",
+        "image": "./assets/depth/psmnet.webp"
+      },
+      {
+        "id": "raft-stereo",
+        "label": "RAFT-Stereo · fine-tuned",
+        "image": "./assets/depth/raft-stereo.webp"
+      },
+      {
+        "id": "stereoadapter",
+        "label": "StereoAdapter · pretrained",
+        "image": "./assets/depth/stereoadapter.webp"
+      },
+      {
+        "id": "unimatch",
+        "label": "UniMatch · fine-tuned",
+        "image": "./assets/depth/unimatch.webp"
+      },
+      {
+        "id": "defom",
+        "label": "DEFOM-Stereo · pretrained",
+        "image": "./assets/depth/defom.webp"
+      }
+    ],
+    "vmin": 0.0,
+    "vmax": 3.0,
+    "unit": "m",
+    "colormap": "viridis",
+    "scaleImage": "./assets/depth/viridis-0-3m.webp",
+    "scaleNote": "Axial depth in metres, 0–3 m. Depths above 3 m share the endpoint color. Dark gray marks pixels outside the common surface mask or without a valid prediction.",
+    "variantNote": "Method labels follow the supplied point-cloud filenames. Depth maps are paired by reprojecting their vertices."
+  },
+  "clouds": [
+    {
+      "id": "voastereo",
+      "label": "VOAStereo",
+      "preview": "./assets/clouds/voastereo.ply",
+      "original": "/api/media/1795794994630-1d5f80e1-9f5e-4a4e-abeb-166181e390d8",
+      "mediaId": "1795794994630-1d5f80e1-9f5e-4a4e-abeb-166181e390d8",
+      "points": 37889
+    },
+    {
+      "id": "reference",
+      "label": "Registered simulation",
+      "preview": "./assets/clouds/reference.ply",
+      "original": "/api/media/1795794968751-02d63248-aa1a-4451-8563-fc6449b54186",
+      "mediaId": "1795794968751-02d63248-aa1a-4451-8563-fc6449b54186",
+      "points": 38019
+    },
+    {
+      "id": "monster",
+      "label": "MonSter",
+      "preview": "./assets/clouds/monster.ply",
+      "original": "/api/media/1795794946610-7d633d9c-3e7c-4a4d-bd27-d774f64be7e8",
+      "mediaId": "1795794946610-7d633d9c-3e7c-4a4d-bd27-d774f64be7e8",
+      "points": 37889
+    },
+    {
+      "id": "psmnet",
+      "label": "PSMNet",
+      "preview": "./assets/clouds/psmnet.ply",
+      "original": "/api/media/1795794937649-691ce3c9-acfc-4437-af9e-7002d5f33fc4",
+      "mediaId": "1795794937649-691ce3c9-acfc-4437-af9e-7002d5f33fc4",
+      "points": 37889
+    },
+    {
+      "id": "raft-stereo",
+      "label": "RAFT-Stereo",
+      "preview": "./assets/clouds/raft-stereo.ply",
+      "original": "/api/media/1795794929168-aba93d6f-f2f2-4172-b88c-2b4dad36b81f",
+      "mediaId": "1795794929168-aba93d6f-f2f2-4172-b88c-2b4dad36b81f",
+      "points": 37889
+    },
+    {
+      "id": "stereoadapter",
+      "label": "StereoAdapter",
+      "preview": "./assets/clouds/stereoadapter.ply",
+      "original": "/api/media/1795794914326-ec8489c4-f455-4afb-8a81-fdfae1e75ad7",
+      "mediaId": "1795794914326-ec8489c4-f455-4afb-8a81-fdfae1e75ad7",
+      "points": 37831
+    },
+    {
+      "id": "unimatch",
+      "label": "UniMatch",
+      "preview": "./assets/clouds/unimatch.ply",
+      "original": "/api/media/1795794904162-c400864e-c069-42e8-9dfc-17eefb8c2be8",
+      "mediaId": "1795794904162-c400864e-c069-42e8-9dfc-17eefb8c2be8",
+      "points": 37889
+    },
+    {
+      "id": "defom",
+      "label": "DEFOM-Stereo",
+      "preview": "./assets/clouds/defom.ply",
+      "original": "/api/media/1795794894876-1a62a6d4-1a42-4cc3-82c2-ff0ebb527018",
+      "mediaId": "1795794894876-1a62a6d4-1a42-4cc3-82c2-ff0ebb527018",
+      "points": 38019
+    },
+    {
+      "id": "foundationstereo",
+      "label": "FoundationStereo",
+      "preview": "./assets/clouds/foundationstereo.ply",
+      "original": "/api/media/1795794887473-20c6d712-8c15-4bbb-a2dc-a676a68b4ff4",
+      "mediaId": "1795794887473-20c6d712-8c15-4bbb-a2dc-a676a68b4ff4",
+      "points": 37889
+    }
+  ],
+  "cloudFrame": {
+    "center": [
+      -0.213035,
+      -0.125022,
+      1.273858
+    ],
+    "radius": 1.86
+  },
+  "video": {
+    "original": "/api/media/1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea",
+    "mediaId": "1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea",
+    "title": "VOAStereo project video",
+    "poster": "./assets/project-video.webp"
+  }
+}

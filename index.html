@@ -16,7 +16,7 @@
   <header class="top">
     <nav class="wrap top-inner" aria-label="Main navigation">
       <a class="brand" href="#main" aria-label="VOAStereo home"><span class="mark" aria-hidden="true"></span>VOAStereo</a>
-      <div class="links"><a href="#media">Results</a><a href="#method">Method</a><a href="https://github.com/EthanZhang-SJTU/VOAStereo">GitHub</a></div>
+      <div class="links"><a href="#video">Video</a><a href="#media">Results</a><a href="#method">Method</a></div>
     </nav>
   </header>
   <main id="main">
@@ -24,56 +24,86 @@
       <div class="hero-intro">
         <div class="project-name">VOA<span>Stereo</span></div>
         <h1 id="project-title">Underwater Stereo Depth Measurement via Validity-Aware Optical-Acoustic Fusion</h1>
-        <p class="authors">Yiqiang Zhang, Jiyu Gu, Binghe Zhao,<br class="authors-break"> Hao Huang, Qinghao Zhang, and Hongtian Chen</p>
-        <a class="primary" href="?view=video#media">Watch project video</a>
+        <p class="authors">Yiqiang Zhang, Jiyu Gu, Binghe Zhao, Hao Huang, Qinghao Zhang, and Hongtian Chen</p>
+        <a class="primary" href="https://github.com/EthanZhang-SJTU/VOAStereo">View source on GitHub <span aria-hidden="true">↗</span></a>
       </div>
-      <figure class="hero-figure">
-        <div class="compare-bar"><span>Pool observation</span><span class="bar-note">Depth comparison</span></div>
-        <div id="compare" class="compare" style="--split: 53%">
-          <img src="./assets/voastereo.webp" width="830" height="465" alt="Estimated surface depth for the pool scene">
-          <img class="input-crop" src="./assets/optical.webp" width="830" height="465" alt="Optical image from the same viewpoint">
-          <span class="split-rule" aria-hidden="true"><span>‹ ›</span></span>
-          <input id="wipe" type="range" min="0" max="100" value="53" aria-label="Percentage of optical image visible in the depth comparison">
+    </section>
+    <section class="film wrap" id="video" aria-labelledby="video-title">
+      <div class="film-frame">
+        <div class="film-bar"><h2 id="video-title">Project video</h2>
+          <label class="select-label" id="video-label" hidden>Video<select id="video-select"></select></label>
         </div>
-        <figcaption class="compare-foot"><span><i class="swatch optical"></i>Optical input</span><span><i class="swatch predicted"></i>VOAStereo depth</span></figcaption>
-      </figure>
+        <video id="project-video" controls playsinline preload="metadata" aria-label="VOAStereo project video"></video>
+        <div class="film-foot"><p id="video-message" role="status"></p><a id="video-original" hidden>Open original video ↗</a></div>
+      </div>
     </section>
     <section class="gallery" id="media" aria-labelledby="gallery-title">
       <div class="wrap">
-        <div class="section-title"><h2 id="gallery-title">Results</h2></div>
+        <div class="section-title"><h2 id="gallery-title">Results</h2><p id="scene-name"></p></div>
         <div class="result-controls" aria-label="Result type" role="group">
-          <button type="button" class="choice" data-view="depth" aria-pressed="true">Depth maps</button>
+          <button type="button" class="choice" data-view="observation" aria-pressed="true">Pool observation</button>
+          <button type="button" class="choice" data-view="depth" aria-pressed="false">Depth maps</button>
           <button type="button" class="choice" data-view="cloud" aria-pressed="false">Point clouds</button>
-          <button type="button" class="choice" data-view="video" aria-pressed="false">Videos</button>
         </div>
-        <div class="result-panel" id="depth-panel">
-          <div class="panel-heading"><div><h3>Surface depth in the pool</h3><p>Compare one underwater observation with the depth rendered from its matched simulation viewpoint.</p></div>
-            <label class="select-label">Prediction<select id="method-select"><option value="voastereo">VOAStereo</option><option value="foundation">FoundationStereo</option><option value="monster">MonSter</option></select></label>
+        <div class="result-panel" id="observation-panel">
+          <div class="panel-heading"><div><h3>Pool observation</h3><p>Move the slider to compare the left-camera image with VOAStereo’s surface-depth estimate.</p></div></div>
+          <div class="observation-grid">
+            <div><figure class="hero-figure">
+              <div class="compare-bar"><span>Pool observation</span><span class="bar-note">Depth comparison</span></div>
+              <div id="compare" class="compare" style="--split:53%">
+                <img id="wipe-depth" src="./assets/voastereo.webp" width="830" height="465" alt="Estimated surface depth for the pool observation">
+                <img id="wipe-input" class="input-crop" src="./assets/optical.webp" width="830" height="465" alt="Optical image from the same viewpoint">
+                <span class="split-rule" aria-hidden="true"><span>‹ ›</span></span>
+                <input id="wipe" type="range" min="0" max="100" value="53" aria-label="Percentage of optical image visible">
+              </div>
+              <figcaption class="compare-foot"><span><i class="swatch optical"></i>Optical input</span><span><i class="swatch predicted"></i>VOAStereo depth</span></figcaption>
+            </figure><p class="view-note" id="observation-depth-note"></p></div>
+            <div class="capture">
+              <h4>Real and simulated views</h4>
+              <div class="capture-grid">
+                <figure><a id="capture-real-link" href="./assets/optical.webp"><img id="capture-real" src="./assets/optical.webp" width="830" height="465" alt="Camera observation from the real pool" loading="lazy"></a><figcaption>Real pool</figcaption></figure>
+                <figure><a id="capture-simulation-link" href="./assets/simulation.webp"><img id="capture-simulation" src="./assets/simulation.webp" width="830" height="465" alt="Pool geometry rendered from the registered viewpoint" loading="lazy"></a><figcaption>Registered simulation</figcaption></figure>
+                <figure id="overlay-figure" hidden><a id="capture-overlay-link"><img id="capture-overlay" width="830" height="465" alt="Registration overlay for the real and simulated views" loading="lazy"></a><figcaption>Registration overlay</figcaption></figure>
+              </div>
+              <p id="capture-note">The pool observation and its corresponding simulated camera view.</p>
+            </div>
+          </div>
+        </div>
+        <div class="result-panel" id="depth-panel" hidden>
+          <div class="panel-heading"><div><h3>Surface depth</h3><p>Compare each method’s estimate with the depth rendered from the registered simulation.</p></div>
+            <label class="select-label">Depth method<select id="method-select"></select></label>
           </div>
           <div class="depth-grid">
-            <figure><img src="./assets/optical.webp" alt="Rectified image of the pool floor and object" width="830" height="465" loading="lazy"><figcaption>Optical input</figcaption></figure>
-            <figure><img src="./assets/reference.webp" alt="Reference depth rendered from the registered viewpoint" width="830" height="465" loading="lazy"><figcaption>Simulation reference</figcaption></figure>
+            <figure><img id="depth-reference" src="./assets/reference.webp" alt="Reference depth rendered from the registered camera viewpoint" width="830" height="465" loading="lazy"><figcaption>Simulation reference</figcaption></figure>
             <figure><img id="depth-image" src="./assets/voastereo.webp" alt="VOAStereo depth prediction" width="830" height="465" loading="lazy"><figcaption id="depth-name">VOAStereo</figcaption></figure>
           </div>
+          <div class="depth-scale"><img id="depth-scale-image" alt="Depth color scale" hidden><p id="depth-note"></p></div>
+          <p class="view-note" id="depth-method-note"></p>
         </div>
         <div class="result-panel" id="cloud-panel" hidden>
-          <div class="panel-heading"><div><h3>Point clouds</h3><p id="cloud-description">Two still views of the reconstructed object and pool floor.</p></div>
-            <label class="select-label" id="cloud-label" hidden>Reconstruction<select id="cloud-select"><option value="">Pool comparison · still</option></select></label>
+          <div class="panel-heading"><div><h3>Point clouds</h3><p id="cloud-description">Select a reconstruction, then drag to rotate or scroll to zoom.</p></div>
+            <label class="select-label" id="cloud-label" hidden>Reconstruction<select id="cloud-select"></select></label>
           </div>
           <div id="cloud-stills" class="cloud-grid">
             <figure><img src="./assets/reference-cloud.webp" loading="lazy" width="670" height="359" alt="Still rendering of the pool reference point cloud"><figcaption>Simulation reference · still</figcaption></figure>
             <figure><img src="./assets/estimated-cloud.webp" loading="lazy" width="706" height="397" alt="Still rendering of the VOAStereo reconstruction"><figcaption>VOAStereo reconstruction · still</figcaption></figure>
           </div>
           <div id="cloud-mount" class="cloud-mount" hidden></div>
+          <p class="view-note" id="cloud-method-note"></p>
+          <a id="cloud-file" class="file-link" hidden>Open original PLY ↗</a>
         </div>
-        <div class="result-panel" id="video-panel" hidden>
-          <div class="panel-heading"><div><h3>Project videos</h3><p id="video-message" role="status">Loading videos…</p></div>
-            <label class="select-label" id="video-label" hidden>Video<select id="video-select"></select></label>
-          </div>
-          <video id="project-video" controls playsinline preload="metadata" hidden></video>
-        </div>
-        <p id="load-error" class="api-note" hidden>Uploaded media could not be loaded. <button type="button" id="retry">Try again</button></p>
+        <p id="load-error" class="api-note" hidden><span id="load-error-text"></span> <button type="button" id="retry">Try again</button></p>
       </div>
+    </section>
+    <section class="animation wrap" id="reconstruction" aria-labelledby="animation-title">
+      <div class="panel-heading"><div><h2 id="animation-title">Reconstruction comparison</h2><p>Play the two reconstructions side by side at their original speeds.</p></div>
+        <div class="animation-controls"><button id="animation-play" type="button" aria-pressed="false">Play both</button><button id="animation-restart" type="button">Restart both</button></div>
+      </div>
+      <div class="animation-grid">
+        <figure><video id="baseline-animation" aria-label="Baseline reconstruction" controls muted playsinline loop preload="none" poster="./assets/animation/baseline.webp" src="./assets/animation/baseline.mp4"></video><figcaption>Baseline<a href="./assets/animation/baseline.gif" aria-label="Open original baseline GIF">Original GIF ↗</a></figcaption></figure>
+        <figure><video id="voas-animation" aria-label="VOAStereo reconstruction" controls muted playsinline loop preload="none" poster="./assets/animation/voastereo.webp" src="./assets/animation/voastereo.mp4"></video><figcaption>VOAStereo (ours)<a href="./assets/animation/voastereo.gif" aria-label="Open original VOAStereo GIF">Original GIF ↗</a></figcaption></figure>
+      </div>
+      <p id="animation-status" role="status"></p>
     </section>
     <section class="method wrap" id="method" aria-labelledby="method-title">
       <div class="method-intro"><h2 id="method-title">Method</h2><p>False matches in the water background can distort stereo depth estimates on nearby objects. VOAStereo combines surface validity estimation with sparse acoustic measurements to address this problem.</p></div>

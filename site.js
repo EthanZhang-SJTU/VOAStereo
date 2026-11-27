@@ -1,135 +1,296 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
-  const wipe = byId('wipe');
-  const compare = byId('compare');
-  wipe.addEventListener('input', () => compare.style.setProperty('--split', wipe.value + '%'));
+  const query = new URLSearchParams(location.search);
+  const featuredId = '1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea';
+  const githubPages = location.hostname === 'ethanzhang-sjtu.github.io';
+  const mediaURL = path => path.startsWith('/api/') ? window.voaApi(path) : new URL(path, document.baseURI).href;
+  const movie = byId('project-video');
+  const videoSelect = byId('video-select'), cloudSelect = byId('cloud-select'), methodSelect = byId('method-select');
+  const initialDepth = [
+    {id:'voastereo', label:'VOAStereo', image:'./assets/voastereo.webp'},
+    {id:'foundation', label:'FoundationStereo', image:'./assets/foundation.webp'},
+    {id:'monster', label:'MonSter', image:'./assets/monster.webp'},
+  ];
+  let catalog = {clouds:[], depth:{methods:initialDepth}}, uploads = [], videos = [], clouds = [];
+  let view = ['depth','cloud'].includes(query.get('view')) ? query.get('view') : 'observation';
+  let pendingId = query.get('media'), comparisonLoaded = false, libraryFailed = false, comparisonFailed = false;
+  let movieId = null, sources = [], currentSource = '';
+  let selectedCloud = null, disposeCloud = null;
+  const sharedCamera = {yaw:0, pitch:0, zoom:1};
 
-  const depthMethod = byId('method-select');
-  depthMethod.addEventListener('change', () => {
-    const label = depthMethod.selectedOptions[0].textContent;
-    byId('depth-image').src = './assets/' + depthMethod.value + '.webp';
-    byId('depth-image').alt = label + ' depth prediction';
-    byId('depth-name').textContent = label;
-  });
+  byId('wipe').addEventListener('input', event => byId('compare').style.setProperty('--split', event.target.value + '%'));
 
-  const buttons = [...document.querySelectorAll('[data-view]')];
-  const panels = { depth: byId('depth-panel'), video: byId('video-panel'), cloud: byId('cloud-panel') };
-  const video = byId('project-video');
-  const cloud = byId('cloud-mount');
-  const cloudSelect = byId('cloud-select');
-  const videoSelect = byId('video-select');
-  const items = new Map();
-  let view = new URLSearchParams(location.search).get('view') === 'video' ? 'video' : 'depth';
-  let activeCloud = null;
-  let disposeCloud = null;
-  let activeVideo = null;
-  let userSelected = false;
-  let catalogLoaded = false;
-  const projectFilm = {id: 'project-film', kind: 'video', title: 'VOAStereo project video · 720p', url: './media/VOAStereo_TIM.web.mp4'};
-
-  function includeProjectFilm() {
-    items.set(projectFilm.id, projectFilm);
-    videoSelect.add(new Option(projectFilm.title, projectFilm.id));
+  function setImage(id, source) {
+    if (source) byId(id).src = source;
   }
+
+  function setOptions(select, rows) {
+    const previous = select.value;
+    select.replaceChildren(...rows.map(row => new Option(row.label, row.id)));
+    const selected = rows.find(row => row.id === previous || row.mediaId === previous);
+    if (selected) select.value = selected.id;
+  }
+
+  function showDepth() {
+    const row = catalog.depth.methods.find(entry => entry.id === methodSelect.value);
+    if (!row) return;
+    setImage('depth-image', row.image);
+    byId('depth-image').alt = row.label + ' depth map';
+    byId('depth-name').textContent = row.label;
+    byId('depth-method-note').textContent = [catalog.depth.note, catalog.depth.variantNote, row.note].filter(Boolean).join(' ');
+  }
+  methodSelect.addEventListener('change', showDepth);
+
+  function showCaptureFigures(figures) {
+    const panel = byId('observation-panel');
+    panel.querySelector('.capture-figures')?.remove();
+    if (!figures?.length) return;
+    const grid = document.createElement('div');
+    grid.className = 'capture-figures';
+    panel.append(grid);
+    for (const row of figures || []) {
+      if (!row.image) continue;
+      const figure = document.createElement('figure'), link = document.createElement('a');
+      const image = document.createElement('img'), caption = document.createElement('figcaption');
+      figure.className = 'capture-extra';
+      if (row.id) figure.id = row.id;
+      link.href = row.image;
+      image.src = row.image;
+      image.alt = row.alt || row.caption || '';
+      image.loading = 'lazy';
+      caption.textContent = row.caption || '';
+      link.append(image); figure.append(link, caption); grid.append(figure);
+    }
+  }
+
+  function showComparison() {
+    const {depth, capture} = catalog;
+    byId('scene-name').textContent = typeof catalog.scene === 'string' ? catalog.scene : '';
+    if (capture) {
+      for (const key of ['real','simulation','overlay']) {
+        if (!capture[key]) continue;
+        setImage('capture-' + key, capture[key]);
+        byId('capture-' + key + '-link').href = capture[key];
+      }
+      byId('overlay-figure').hidden = !capture.overlay;
+      if (capture.caption) byId('capture-note').textContent = capture.caption;
+      showCaptureFigures(capture.figures);
+    }
+    setImage('depth-reference', depth.reference);
+    const ours = depth.methods.find(row => row.id.toLowerCase() === 'voastereo');
+    if (ours && depth.input) {
+      setImage('wipe-input', depth.input);
+      setImage('wipe-depth', ours.image);
+      byId('compare').closest('figure').classList.toggle('viridis', depth.colormap === 'viridis');
+    }
+    byId('observation-depth-note').textContent = ours?.note || depth.variantNote || '';
+    setOptions(methodSelect, depth.methods);
+    if (!methodSelect.value && ours) methodSelect.value = ours.id;
+    showDepth();
+    byId('depth-note').textContent = depth.scaleNote || '';
+    byId('depth-scale-image').hidden = !depth.scaleImage;
+    setImage('depth-scale-image', depth.scaleImage);
+  }
+
+  function normalize(text) {
+    return String(text || '').toLowerCase().replace(/\.ply$/i, '').replace(/[^a-z0-9]/g, '');
+  }
+
+  function isKnownCloud(row, item) {
+    if (row.mediaId === item.id) return true;
+    const names = row.mediaId ? row.aliases || [] : [row.label, ...(row.aliases || [])];
+    return names.some(value => normalize(value) === normalize(item.title));
+  }
+
+  function buildLibrary() {
+    const feature = catalog.video || {};
+    const id = feature.mediaId || featuredId;
+    const remoteMovie = uploads.find(item => item.id === id && item.kind === 'video');
+    videos = [{id, label:feature.title || remoteMovie?.title || 'VOAStereo_TIM', featured:true,
+      original:feature.original || remoteMovie?.url || '/api/media/' + encodeURIComponent(id)}];
+    const curated = (catalog.clouds || []).filter(row => row.id && row.label && row.preview);
+    clouds = curated.map(row => ({...row, curated:true}));
+    for (const item of uploads) {
+      if (item.kind === 'video' && item.id !== id) videos.push({id:item.id, label:item.title, original:item.url});
+      if (item.kind !== 'cloud') continue;
+      const match = clouds.find(row => row.mediaId === item.id) || clouds.find(row => row.curated && isKnownCloud(row, item));
+      if (match) {
+        match.uploadIds = [...(match.uploadIds || []), item.id];
+        match.serverURL = item.url;
+      } else {
+        clouds.push({id:item.id, label:item.title, preview:item.url, original:item.url});
+      }
+    }
+    setOptions(videoSelect, videos);
+    setOptions(cloudSelect, clouds);
+    byId('video-label').hidden = videos.length < 2;
+    byId('cloud-label').hidden = !clouds.length;
+    if (pendingId && comparisonLoaded) {
+      const video = videos.find(row => row.id === pendingId);
+      const cloud = clouds.find(row => row.id === pendingId || row.mediaId === pendingId || row.uploadIds?.includes(pendingId));
+      if (video) { videoSelect.value = video.id; scrollToSection('video'); pendingId = null; }
+      if (cloud) { cloudSelect.value = cloud.id; view = 'cloud'; scrollToSection('media'); pendingId = null; }
+    }
+    showVideo();
+    showTab();
+  }
+
+  function scrollToSection(id) {
+    requestAnimationFrame(() => byId(id).scrollIntoView({behavior:'instant', block:'start'}));
+  }
+
+  function showVideo() {
+    const row = videos.find(entry => entry.id === videoSelect.value);
+    if (!row) return;
+    const originals = mediaURL(row.original);
+    const candidates = [];
+    if (row.featured && githubPages) candidates.push(mediaURL('./media/VOAStereo_TIM.web.mp4'));
+    candidates.push(originals);
+    sources = [...new Set(candidates)];
+    const link = byId('video-original');
+    link.href = originals; link.hidden = false;
+    movie.setAttribute('aria-label', row.label);
+    if (row.featured && catalog.video?.poster) movie.poster = catalog.video.poster;
+    else movie.removeAttribute('poster');
+    if (movieId === row.id && sources.includes(currentSource)) return;
+    movieId = row.id;
+    byId('video-message').textContent = row.label;
+    currentSource = sources[0];
+    movie.src = currentSource;
+  }
+  movie.addEventListener('error', () => {
+    const index = sources.indexOf(currentSource);
+    if (index >= 0 && index + 1 < sources.length) {
+      currentSource = sources[index + 1];
+      movie.src = currentSource;
+    } else {
+      byId('video-message').textContent = 'This video could not be played. The original file is available here.';
+    }
+  });
+  videoSelect.addEventListener('change', () => { pendingId = null; showVideo(); });
 
   function stopCloud() {
     if (disposeCloud) disposeCloud();
-    activeCloud = null;
     disposeCloud = null;
-    cloud.replaceChildren();
-    cloud.hidden = true;
+    selectedCloud = null;
+    byId('cloud-mount').hidden = true;
   }
 
-  function updateCloud() {
-    const item = items.get(cloudSelect.value);
-    byId('cloud-stills').hidden = Boolean(item);
-    byId('cloud-description').textContent = item ? 'Explore the uploaded point cloud in 3D.' : 'Two still views of the reconstructed object and pool floor.';
-    if (!item) {
+  function showCloud() {
+    const row = clouds.find(entry => entry.id === cloudSelect.value);
+    const mount = byId('cloud-mount'), link = byId('cloud-file');
+    byId('cloud-stills').hidden = Boolean(row);
+    link.hidden = !row;
+    byId('cloud-method-note').textContent = row?.note || (row?.curated ? catalog.depth.variantNote || '' : '');
+    const description = byId('cloud-description');
+    if (!row) {
       stopCloud();
+      description.textContent = 'Still views of the pool reference and VOAStereo reconstruction.';
       return;
     }
-    if (activeCloud === item.id) return;
+    const source = mediaURL(row.preview);
+    link.href = githubPages && row.curated ? source : mediaURL(row.original || row.serverURL || row.preview);
+    description.textContent = row.curated && catalog.cloudFrame
+      ? 'These reconstructions share a coordinate frame and scale. Rotate or zoom, then switch methods to keep the same view.'
+      : 'Drag to rotate, or scroll and pinch to zoom.';
+    if (selectedCloud === source) return;
     stopCloud();
-    activeCloud = item.id;
-    cloud.hidden = false;
+    selectedCloud = source;
+    mount.hidden = false;
+    const options = row.curated ? {camera:sharedCamera, bounds:catalog.cloudFrame} : {};
     try {
-      disposeCloud = window.showPointCloud(cloud, item.url);
+      disposeCloud = window.showPointCloud(mount, source, options);
     } catch {
-      cloud.textContent = 'The 3D viewer could not start on this device.';
+      mount.textContent = 'The 3D viewer could not start on this device. Open the original PLY below.';
     }
   }
+  cloudSelect.addEventListener('change', () => { pendingId = null; showCloud(); });
 
-  function updateVideo() {
-    const item = items.get(videoSelect.value);
-    byId('video-message').textContent = item ? item.title : (catalogLoaded ? 'No videos have been published yet.' : 'The video library is loading.');
-    video.hidden = !item;
-    if (!item || activeVideo === item.id) return;
-    activeVideo = item.id;
-    video.src = item.url;
-    video.setAttribute('aria-label', item.title);
+  function showTab() {
+    for (const key of ['observation','depth','cloud']) byId(key + '-panel').hidden = key !== view;
+    for (const button of document.querySelectorAll('[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    }
+    if (view === 'cloud') showCloud(); else stopCloud();
   }
-  video.addEventListener('error', () => {
-    byId('video-message').textContent = 'This video could not be played on this device.';
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.addEventListener('click', () => { pendingId = null; view = button.dataset.view; showTab(); });
+  }
+
+  function followFigureHash() {
+    if (pendingId || !location.hash) return;
+    const target = byId(location.hash.slice(1));
+    const panel = target?.closest('.result-panel');
+    if (!panel) return;
+    view = panel.id.replace('-panel', '');
+    showTab(); scrollToSection(target.id);
+  }
+  window.addEventListener('hashchange', followFigureHash);
+
+  const animation = [byId('baseline-animation'), byId('voas-animation')];
+  const toggle = byId('animation-play'), restart = byId('animation-restart');
+  animation.forEach(clip => { clip.controls = false; });
+  let animationGeneration = 0;
+  function pauseAnimation() {
+    animationGeneration++;
+    animation.forEach(clip => clip.pause());
+    toggle.textContent = 'Play both'; toggle.setAttribute('aria-pressed', 'false');
+  }
+  async function playAnimation(fromStart) {
+    const generation = ++animationGeneration;
+    if (fromStart) animation.forEach(clip => { clip.currentTime = 0; });
+    byId('animation-status').textContent = '';
+    toggle.textContent = 'Pause both'; toggle.setAttribute('aria-pressed', 'true');
+    try {
+      await Promise.all(animation.map(clip => clip.play()));
+    } catch {
+      if (generation !== animationGeneration) return;
+      pauseAnimation();
+      byId('animation-status').textContent = 'Playback is unavailable. Open either original GIF below.';
+    }
+  }
+  toggle.addEventListener('click', () => {
+    if (toggle.getAttribute('aria-pressed') === 'true') pauseAnimation(); else playAnimation(false);
+  });
+  restart.addEventListener('click', () => playAnimation(true));
+
+  function loadNotice() {
+    byId('load-error').hidden = !comparisonFailed && !libraryFailed;
+    byId('load-error-text').textContent = comparisonFailed ? 'Comparison data could not be loaded.' : 'Uploaded media could not be loaded.';
+  }
+  async function readComparison() {
+    try {
+      const response = await fetch('./assets/comparison.json', {cache:'no-cache'});
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!Array.isArray(result.depth?.methods) || !result.depth.methods.length) throw Error();
+      catalog = result;
+      showComparison();
+      comparisonFailed = false;
+    } catch { comparisonFailed = true; }
+    comparisonLoaded = true;
+    buildLibrary(); loadNotice(); followFigureHash();
+  }
+  async function readUploads() {
+    try {
+      const response = await fetch(window.voaApi('/api/media'), {cache:'no-store'});
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!Array.isArray(result.items)) throw Error();
+      uploads = result.items.filter(row => row && ['video','cloud'].includes(row.kind) && row.id && row.url);
+      libraryFailed = false;
+    } catch { libraryFailed = true; }
+    buildLibrary(); loadNotice();
+  }
+  byId('retry').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    await Promise.all([comparisonFailed && readComparison(), libraryFailed && readUploads()]);
+    button.disabled = false;
   });
 
-  function choose(next) {
-    if (view === 'cloud' && next !== 'cloud') stopCloud();
-    if (view === 'video' && next !== 'video') video.pause();
-    view = next;
-    for (const [key, panel] of Object.entries(panels)) panel.hidden = key !== view;
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.view === view));
-    if (view === 'cloud') updateCloud();
-    if (view === 'video') updateVideo();
-  }
-  buttons.forEach(button => button.addEventListener('click', () => {
-    userSelected = true;
-    choose(button.dataset.view);
-  }));
-  cloudSelect.addEventListener('change', updateCloud);
-  videoSelect.addEventListener('change', updateVideo);
-
-  async function readLibrary() {
-    const retry = byId('retry');
-    retry.disabled = true;
-    try {
-      const resp = await fetch(window.voaApi('/api/media'), { cache: 'no-store' });
-      if (!resp.ok) throw new Error('Media list unavailable');
-      const data = await resp.json();
-      if (!Array.isArray(data.items)) throw new Error('Invalid media list');
-      items.clear();
-      videoSelect.replaceChildren();
-      includeProjectFilm();
-      cloudSelect.replaceChildren(new Option('Pool comparison · still', ''));
-      for (const item of data.items) {
-        if (!item || !['video','cloud'].includes(item.kind) || !item.id || !item.url) continue;
-        item.url = window.voaApi(item.url);
-        if (item.kind === 'video' && item.title === 'VOAStereo_TIM') item.title = 'VOAStereo project video · original 1080p';
-        items.set(item.id, item);
-        const target = item.kind === 'video' ? videoSelect : cloudSelect;
-        target.add(new Option(item.title, item.id));
-      }
-      catalogLoaded = true;
-      byId('load-error').hidden = true;
-      byId('video-label').hidden = videoSelect.length < 2;
-      byId('cloud-label').hidden = cloudSelect.length < 2;
-      if (cloudSelect.length > 1) cloudSelect.selectedIndex = 1;
-      const initial = items.get(new URLSearchParams(location.search).get('media'));
-      if (initial && !userSelected) {
-        (initial.kind === 'video' ? videoSelect : cloudSelect).value = initial.id;
-        choose(initial.kind);
-      } else {
-        choose(view);
-      }
-    } catch {
-      byId('load-error').hidden = false;
-      if (view === 'video') updateVideo();
-    } finally {
-      retry.disabled = false;
-    }
-  }
-  byId('retry').addEventListener('click', readLibrary);
-  includeProjectFilm();
-  choose(view);
-  readLibrary();
+  showComparison(); buildLibrary();
+  if (query.get('view') === 'video' && !pendingId) scrollToSection('video');
+  readComparison(); readUploads();
 })();
