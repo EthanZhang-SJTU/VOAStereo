@@ -1,0 +1,31 @@
+:root { font-family: "DM Sans","Microsoft YaHei",Arial,sans-serif; color:#152c32; background:#f1f5f3; line-height:1.6; }
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; }
+header { border-bottom:1px solid #cbd5d2; background:#f9faf8; }
+.bar { display:flex; justify-content:space-between; align-items:center; max-width:1240px; margin:auto; padding:17px clamp(20px,5vw,64px); gap:20px; }
+a { color:#00675b; text-underline-offset:3px; }
+.bar a { color:#25454b; }
+.brand { font-weight:780; font-size:1.3rem; letter-spacing:-.055em; text-decoration:none; }
+main { width:min(100% - 36px,650px); margin:clamp(32px,7vw,80px) auto; }
+h1 { margin:0; font-size:clamp(2.2rem,6vw,3.5rem); letter-spacing:-.06em; line-height:1.2; }
+.lead { margin:14px 0 28px; color:#4e6365; }
+form { background:#fff; padding:clamp(20px,4vw,38px); border:1px solid #cfdbd7; border-radius:14px; box-shadow:0 14px 50px rgba(19,52,51,.06); }
+label { font-weight:650; display:block; margin:22px 0 7px; }
+label:first-child { margin-top:0; }
+input { font:inherit; color:inherit; display:block; width:100%; background:#fbfcfb; border:1px solid #aabcb7; border-radius:6px; padding:10px 12px; }
+input[type=file] { padding:12px; }
+input::file-selector-button { font:inherit; margin-right:12px; border:0; background:#e1ece8; border-radius:4px; padding:5px 10px; color:#163d37; cursor:pointer; }
+input:focus-visible,a:focus-visible,button:focus-visible { outline:3px solid #198c82; outline-offset:2px; }
+input:disabled { opacity:.7; }
+.hint,.actions p { color:#51696a; font-size:.875rem; }
+.hint { margin:6px 0 0; }
+.actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:26px; }
+button { cursor:pointer; font:inherit; border:0; color:white; background:#09574f; padding:11px 20px; border-radius:6px; font-weight:700; }
+button:hover { background:#07473f; }
+button:disabled { opacity:.65; cursor:wait; }
+progress { margin:14px 0 4px; height:10px; width:100%; accent-color:#16796d; }
+[hidden] { display:none !important; }
+#status { margin:12px 0 0; color:#185e4d; }
+#status:empty,.actions p:empty { display:none; }
+#status[data-error=true] { color:#9f3029; }
+#view { display:inline-block; margin-top:7px; }

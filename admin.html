@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light">
+  <title>作者上传 · VOAStereo</title>
+  <link rel="stylesheet" href="./admin.css">
+  <script src="./endpoint.js" defer></script>
+  <script src="./admin.js" defer></script>
+</head>
+<body>
+  <header><div class="bar"><a class="brand" href="./">VOAStereo</a><a href="./#media">浏览项目成果</a></div></header>
+  <main>
+    <h1>上传研究成果</h1>
+    <p class="lead">上传后，访客可以在项目页直接播放视频，或旋转、缩放点云。</p>
+    <form id="upload" novalidate>
+      <label for="title">展示标题</label>
+      <input id="title" name="title" type="text" maxlength="100" required placeholder="例如：水池场景 · 双目深度重建">
+      <label for="file">视频或点云文件</label>
+      <input id="file" name="file" type="file" accept=".mp4,.webm,.ply" required aria-describedby="formats">
+      <p class="hint" id="formats">MP4、WebM 视频最大 256 MiB，超过 64 MiB 时自动分片上传。PLY 点云最大 64 MiB，支持 ASCII 和小端二进制格式。</p>
+      <label for="key">作者上传密钥</label>
+      <input id="key" name="key" type="password" required autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button type="submit" id="submit">上传并公开展示</button>
+        <p id="progress-label"></p>
+      </div>
+      <progress id="progress" max="100" hidden aria-label="上传进度"></progress>
+      <p id="status" role="status"></p>
+      <a id="view" href="./#media" hidden>在项目页查看</a>
+    </form>
+  </main>
+</body>
+</html>

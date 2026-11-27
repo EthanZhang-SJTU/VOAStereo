@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103d3c">
+  <meta name="description" content="VOAStereo uses stereo vision and single-beam sonar to measure the depth of underwater surfaces. Explore depth maps, videos and point clouds.">
+  <title>VOAStereo — Underwater Stereo Depth Measurement</title>
+  <link rel="stylesheet" href="./site.css">
+  <script src="./endpoint.js" defer></script>
+  <script src="./viewer.js" defer></script>
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="top">
+    <nav class="wrap top-inner" aria-label="Main navigation">
+      <a class="brand" href="#main" aria-label="VOAStereo home"><span class="mark" aria-hidden="true"></span>VOAStereo</a>
+      <div class="links"><a href="#media">Results</a><a href="#method">Method</a><a href="https://github.com/EthanZhang-SJTU/VOAStereo">GitHub</a></div>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="project-title">
+      <div class="hero-intro">
+        <div class="project-name">VOA<span>Stereo</span></div>
+        <h1 id="project-title">Underwater Stereo Depth Measurement via Validity-Aware Optical-Acoustic Fusion</h1>
+        <p class="authors">Yiqiang Zhang, Jiyu Gu, Binghe Zhao,<br class="authors-break"> Hao Huang, Qinghao Zhang, and Hongtian Chen</p>
+        <a class="primary" href="?view=video#media">Watch project video</a>
+      </div>
+      <figure class="hero-figure">
+        <div class="compare-bar"><span>Pool observation</span><span class="bar-note">Depth comparison</span></div>
+        <div id="compare" class="compare" style="--split: 53%">
+          <img src="./assets/voastereo.webp" width="830" height="465" alt="Estimated surface depth for the pool scene">
+          <img class="input-crop" src="./assets/optical.webp" width="830" height="465" alt="Optical image from the same viewpoint">
+          <span class="split-rule" aria-hidden="true"><span>‹ ›</span></span>
+          <input id="wipe" type="range" min="0" max="100" value="53" aria-label="Percentage of optical image visible in the depth comparison">
+        </div>
+        <figcaption class="compare-foot"><span><i class="swatch optical"></i>Optical input</span><span><i class="swatch predicted"></i>VOAStereo depth</span></figcaption>
+      </figure>
+    </section>
+    <section class="gallery" id="media" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <div class="section-title"><h2 id="gallery-title">Results</h2></div>
+        <div class="result-controls" aria-label="Result type" role="group">
+          <button type="button" class="choice" data-view="depth" aria-pressed="true">Depth maps</button>
+          <button type="button" class="choice" data-view="cloud" aria-pressed="false">Point clouds</button>
+          <button type="button" class="choice" data-view="video" aria-pressed="false">Videos</button>
+        </div>
+        <div class="result-panel" id="depth-panel">
+          <div class="panel-heading"><div><h3>Surface depth in the pool</h3><p>Compare one underwater observation with the depth rendered from its matched simulation viewpoint.</p></div>
+            <label class="select-label">Prediction<select id="method-select"><option value="voastereo">VOAStereo</option><option value="foundation">FoundationStereo</option><option value="monster">MonSter</option></select></label>
+          </div>
+          <div class="depth-grid">
+            <figure><img src="./assets/optical.webp" alt="Rectified image of the pool floor and object" width="830" height="465" loading="lazy"><figcaption>Optical input</figcaption></figure>
+            <figure><img src="./assets/reference.webp" alt="Reference depth rendered from the registered viewpoint" width="830" height="465" loading="lazy"><figcaption>Simulation reference</figcaption></figure>
+            <figure><img id="depth-image" src="./assets/voastereo.webp" alt="VOAStereo depth prediction" width="830" height="465" loading="lazy"><figcaption id="depth-name">VOAStereo</figcaption></figure>
+          </div>
+        </div>
+        <div class="result-panel" id="cloud-panel" hidden>
+          <div class="panel-heading"><div><h3>Point clouds</h3><p id="cloud-description">Two still views of the reconstructed object and pool floor.</p></div>
+            <label class="select-label" id="cloud-label" hidden>Reconstruction<select id="cloud-select"><option value="">Pool comparison · still</option></select></label>
+          </div>
+          <div id="cloud-stills" class="cloud-grid">
+            <figure><img src="./assets/reference-cloud.webp" loading="lazy" width="670" height="359" alt="Still rendering of the pool reference point cloud"><figcaption>Simulation reference · still</figcaption></figure>
+            <figure><img src="./assets/estimated-cloud.webp" loading="lazy" width="706" height="397" alt="Still rendering of the VOAStereo reconstruction"><figcaption>VOAStereo reconstruction · still</figcaption></figure>
+          </div>
+          <div id="cloud-mount" class="cloud-mount" hidden></div>
+        </div>
+        <div class="result-panel" id="video-panel" hidden>
+          <div class="panel-heading"><div><h3>Project videos</h3><p id="video-message" role="status">Loading videos…</p></div>
+            <label class="select-label" id="video-label" hidden>Video<select id="video-select"></select></label>
+          </div>
+          <video id="project-video" controls playsinline preload="metadata" hidden></video>
+        </div>
+        <p id="load-error" class="api-note" hidden>Uploaded media could not be loaded. <button type="button" id="retry">Try again</button></p>
+      </div>
+    </section>
+    <section class="method wrap" id="method" aria-labelledby="method-title">
+      <div class="method-intro"><h2 id="method-title">Method</h2><p>False matches in the water background can distort stereo depth estimates on nearby objects. VOAStereo combines surface validity estimation with sparse acoustic measurements to address this problem.</p></div>
+      <figure class="method-figure"><a href="./assets/framework.webp" target="_blank" rel="noopener" aria-label="Open full-size VOAStereo architecture diagram"><img src="./assets/framework.webp" alt="VOAStereo architecture showing the stereo backbone, validity-guided cost isolation, and beam-cone acoustic supervision" width="1750" height="831" loading="lazy"></a></figure>
+      <div class="method-columns">
+        <article><h3>Isolating background matches</h3><p>Visual, acoustic, and stereo cues identify pixels that correspond to a recoverable surface. The resulting validity estimates suppress unreliable matching responses before cost aggregation.</p></article>
+        <article><h3>Learning from sonar returns</h3><p>Three single-beam sonars provide sparse range measurements. During training, each first return constrains surface depth within its beam cone while allowing for uncertainty in the echo location.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap footer-row"><a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>VOAStereo</a><a href="./admin.html">Author uploads</a></div></footer>
+</body>
+</html>
