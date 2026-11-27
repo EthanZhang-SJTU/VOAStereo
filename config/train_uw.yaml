@@ -1,0 +1,66 @@
+wandb: {}
+project_name: uw_oceansim
+restore_ckpt: ./pretrained/mix_all.pth
+restore_pvis_ckpt: ./checkpoints/pvis_invalid_oceansim/pvis_best.pth
+logdir: ./checkpoints/uw_oceansim/
+save_path: ./checkpoints/uw_oceansim/
+
+# Backbone
+encoder: 'vitl'
+corr_implementation: "reg"
+corr_levels: 2
+corr_radius: 4
+n_downsample: 2
+n_gru_layers: 3
+hidden_dims: [128, 128, 128]
+max_disp: 192
+
+# Dataset
+dataset_root: ../oceansim_stereo/stereo_oceansim
+val_ratio: 0.2
+image_size: [320, 736]
+val_image_size: [720, 1280]
+
+# Optimisation
+batch_size: 4
+num_gpu: 1
+lr: 1.0e-4
+lr_unfrozen_backbone: 1.0e-5     # smaller lr on weights inherited from mix_all.pth
+wdecay: 1.0e-5
+total_step: 11000
+train_iters: 22
+valid_iters: 22
+save_frequency: 1000
+val_frequency: 1000
+seed: 666
+
+# UW-mode hooks (consumed inside core/underwater_stereo.py via getattr)
+uw:
+  mode: true
+  W_a: 0.95
+  tau: 4.0
+  huber_delta: 0.1
+  irls_iters: 2
+
+# BCA loss weights (paper Eq.15). Set to 0 to ablate a term.
+loss:
+  lambda_disp: 1.0
+  lambda_beam: 1.0
+  lambda_fly: 0.5
+  lambda_cov: 0.2
+  gamma: 0.9                     # disp sequence-loss discount, matches train_sceneflow
+
+# V proxy source. With pvis_head_only=true we feed
+# V_proxy = 1 - softmax(semantic_logits)[:, 0:1] (the visible-surface prior)
+# into loss_beam / loss_fly / loss_cov. Stage D will replace this with the
+# full visual-acoustic validity head V.
+v_proxy:
+  source: pvis_head_complement   # one of {pvis_head_complement, ones, zeros, gt_valid}
+  freeze_pvis: true              # semantic_decoder + feat_transfer remain frozen
+
+# Safety / monitoring
+log_interval: 50
+nan_check_interval: 100
+sceneflow_sanity_at_end: false   # off by default; flip on if you want a last-step sceneflow check
+
+# Adjust the uw and loss sections in this configuration for ablations.
