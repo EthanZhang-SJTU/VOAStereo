@@ -1,10 +1,9 @@
 {
   "scene": "Real06 · Frame 36",
   "capture": {
-    "real": "./assets/depth/real-left.webp",
-    "simulation": "./assets/depth/registered-view.webp",
+    "real": "./assets/paper/input.webp",
+    "simulation": "./assets/paper/simulation.webp",
     "overlay": "./assets/depth/registration-overlay.webp",
-    "caption": "Rectified Real06 frame 36 and the registered simulation rendered from the matched viewpoint.",
     "figures": [
       {
         "caption": "A mobile LiDAR scan of the drained pool supplies the mesh for Isaac Sim. The simulator renders underwater stereo views, surface depth and validity masks.",
@@ -27,57 +26,47 @@
     ]
   },
   "depth": {
-    "input": "./assets/depth/real-left.webp",
-    "reference": "./assets/depth/reference.webp",
+    "input": "./assets/paper/input.webp",
+    "reference": "./assets/paper/reference.webp",
     "methods": [
       {
         "id": "voastereo",
         "label": "VOAStereo",
-        "image": "./assets/depth/voastereo.webp"
+        "image": "./assets/paper/voastereo.webp"
+      },
+      {
+        "id": "monster",
+        "label": "MonSter",
+        "image": "./assets/paper/monster.webp"
+      },
+      {
+        "id": "stereoadapter",
+        "label": "StereoAdapter",
+        "image": "./assets/paper/stereoadapter.webp"
       },
       {
         "id": "foundationstereo",
         "label": "FoundationStereo",
-        "image": "./assets/depth/foundationstereo.webp"
-      },
-      {
-        "id": "monster",
-        "label": "MonSter · fine-tuned",
-        "image": "./assets/depth/monster.webp"
-      },
-      {
-        "id": "psmnet",
-        "label": "PSMNet · fine-tuned",
-        "image": "./assets/depth/psmnet.webp"
-      },
-      {
-        "id": "raft-stereo",
-        "label": "RAFT-Stereo · fine-tuned",
-        "image": "./assets/depth/raft-stereo.webp"
-      },
-      {
-        "id": "stereoadapter",
-        "label": "StereoAdapter · pretrained",
-        "image": "./assets/depth/stereoadapter.webp"
-      },
-      {
-        "id": "unimatch",
-        "label": "UniMatch · fine-tuned",
-        "image": "./assets/depth/unimatch.webp"
+        "image": "./assets/paper/foundationstereo.webp"
       },
       {
         "id": "defom",
-        "label": "DEFOM-Stereo · pretrained",
-        "image": "./assets/depth/defom.webp"
+        "label": "DEFOM",
+        "image": "./assets/paper/defom.webp"
+      },
+      {
+        "id": "psmnet",
+        "label": "PSMNet",
+        "image": "./assets/paper/psmnet.webp"
+      },
+      {
+        "id": "raft-stereo",
+        "label": "RAFT",
+        "image": "./assets/paper/raft-stereo.webp"
       }
     ],
-    "vmin": 0.0,
-    "vmax": 3.0,
-    "unit": "m",
-    "colormap": "viridis",
-    "scaleImage": "./assets/depth/viridis-0-3m.webp",
-    "scaleNote": "Axial depth in metres, 0–3 m. Depths above 3 m share the endpoint color. Dark gray marks pixels outside the common surface mask or without a valid prediction.",
-    "variantNote": "Method labels follow the supplied point-cloud filenames. Depth maps are paired by reprojecting their vertices."
+    "scaleNote": "The paper uses a shared color scale and common valid surface region for all depth maps in Figure 8.",
+    "referenceLabel": "Reference depth (Fig. 8)"
   },
   "clouds": [
     {

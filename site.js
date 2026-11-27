@@ -7,12 +7,8 @@
   const mediaURL = path => path.startsWith('/api/') ? window.voaApi(path) : new URL(path, document.baseURI).href;
   const movie = byId('project-video');
   const videoSelect = byId('video-select'), cloudSelect = byId('cloud-select'), methodSelect = byId('method-select');
-  const initialDepth = [
-    {id:'voastereo', label:'VOAStereo', image:'./assets/voastereo.webp'},
-    {id:'foundation', label:'FoundationStereo', image:'./assets/foundation.webp'},
-    {id:'monster', label:'MonSter', image:'./assets/monster.webp'},
-  ];
-  let catalog = {clouds:[], depth:{methods:initialDepth}}, uploads = [], videos = [], clouds = [];
+  const paperAssets = new URL('./assets/paper/', document.baseURI).href;
+  let catalog = {clouds:[], depth:{methods:[]}}, uploads = [], videos = [], clouds = [];
   let view = ['depth','cloud'].includes(query.get('view')) ? query.get('view') : 'observation';
   let pendingId = query.get('media'), comparisonLoaded = false, libraryFailed = false, comparisonFailed = false;
   let movieId = null, sources = [], currentSource = '';
@@ -22,7 +18,26 @@
   byId('wipe').addEventListener('input', event => byId('compare').style.setProperty('--split', event.target.value + '%'));
 
   function setImage(id, source) {
-    if (source) byId(id).src = source;
+    const image = byId(id);
+    if (!source) image.removeAttribute('src');
+    else if (image.getAttribute('src') !== source) image.src = source;
+  }
+
+  function paperPanel(source) {
+    return typeof source === 'string' && new URL(source, document.baseURI).href.startsWith(paperAssets);
+  }
+
+  function updateWipe() {
+    const optical = byId('wipe-input'), depth = byId('wipe-depth');
+    const images = [optical, depth];
+    const ready = images.every(image => image.complete && image.naturalWidth > 0);
+    byId('paper-wipe').hidden = !ready;
+    byId('wipe-error').hidden = !images.some(image => image.hasAttribute('src') && image.complete && !image.naturalWidth);
+    if (ready) byId('compare').style.aspectRatio = optical.naturalWidth + ' / ' + optical.naturalHeight;
+  }
+  for (const image of [byId('wipe-input'), byId('wipe-depth')]) {
+    image.addEventListener('load', updateWipe);
+    image.addEventListener('error', updateWipe);
   }
 
   function setOptions(select, rows) {
@@ -36,7 +51,7 @@
     const row = catalog.depth.methods.find(entry => entry.id === methodSelect.value);
     if (!row) return;
     setImage('depth-image', row.image);
-    byId('depth-image').alt = row.label + ' depth map';
+    byId('depth-image').alt = row.label + ' depth panel from the paper';
     byId('depth-name').textContent = row.label;
     byId('depth-method-note').textContent = [catalog.depth.note, catalog.depth.variantNote, row.note].filter(Boolean).join(' ');
   }
@@ -67,30 +82,35 @@
   function showComparison() {
     const {depth, capture} = catalog;
     byId('scene-name').textContent = typeof catalog.scene === 'string' ? catalog.scene : '';
+    byId('capture-views').hidden = !capture;
     if (capture) {
       for (const key of ['real','simulation','overlay']) {
-        if (!capture[key]) continue;
+        byId('capture-' + key).closest('figure').hidden = !capture[key];
         setImage('capture-' + key, capture[key]);
-        byId('capture-' + key + '-link').href = capture[key];
+        const link = byId('capture-' + key + '-link');
+        if (capture[key]) link.href = capture[key]; else link.removeAttribute('href');
       }
-      byId('overlay-figure').hidden = !capture.overlay;
-      if (capture.caption) byId('capture-note').textContent = capture.caption;
+      const caption = (capture.caption || '').trim();
+      byId('capture-note').textContent = caption;
+      byId('capture-note').hidden = !caption;
       showCaptureFigures(capture.figures);
     }
     setImage('depth-reference', depth.reference);
+    byId('depth-reference-label').textContent = depth.referenceLabel || 'Reference depth';
     const ours = depth.methods.find(row => row.id.toLowerCase() === 'voastereo');
-    if (ours && depth.input) {
-      setImage('wipe-input', depth.input);
-      setImage('wipe-depth', ours.image);
-      byId('compare').closest('figure').classList.toggle('viridis', depth.colormap === 'viridis');
-    }
-    byId('observation-depth-note').textContent = ours?.note || depth.variantNote || '';
+    setImage('wipe-input', depth.input);
+    setImage('wipe-depth', ours?.image);
+    updateWipe();
+    const previousMethod = methodSelect.value;
     setOptions(methodSelect, depth.methods);
-    if (!methodSelect.value && ours) methodSelect.value = ours.id;
+    if (ours && !depth.methods.some(row => row.id === previousMethod)) methodSelect.value = ours.id;
+    byId('paper-depth-grid').hidden = !depth.reference || !depth.methods.length;
+    byId('depth-select-label').hidden = !depth.methods.length;
     showDepth();
     byId('depth-note').textContent = depth.scaleNote || '';
     byId('depth-scale-image').hidden = !depth.scaleImage;
     setImage('depth-scale-image', depth.scaleImage);
+    byId('depth-scale').hidden = !depth.scaleImage && !depth.scaleNote;
   }
 
   function normalize(text) {
@@ -182,7 +202,7 @@
     const mount = byId('cloud-mount'), link = byId('cloud-file');
     byId('cloud-stills').hidden = Boolean(row);
     link.hidden = !row;
-    byId('cloud-method-note').textContent = row?.note || (row?.curated ? catalog.depth.variantNote || '' : '');
+    byId('cloud-method-note').textContent = row?.note || '';
     const description = byId('cloud-description');
     if (!row) {
       stopCloud();
@@ -264,7 +284,10 @@
       const response = await fetch('./assets/comparison.json', {cache:'no-cache'});
       if (!response.ok) throw Error();
       const result = await response.json();
-      if (!Array.isArray(result.depth?.methods) || !result.depth.methods.length) throw Error();
+      const depth = result.depth;
+      if (!Array.isArray(depth?.methods) || !depth.methods.length || !paperPanel(depth.input) || !paperPanel(depth.reference)
+        || !depth.methods.every(row => row.id && row.label && paperPanel(row.image))
+        || (depth.scaleImage && !paperPanel(depth.scaleImage))) throw Error();
       catalog = result;
       showComparison();
       comparisonFailed = false;
@@ -290,7 +313,7 @@
     button.disabled = false;
   });
 
-  showComparison(); buildLibrary();
+  buildLibrary();
   if (query.get('view') === 'video' && !pendingId) scrollToSection('video');
   readComparison(); readUploads();
 })();

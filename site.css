@@ -53,10 +53,7 @@ h1 { font-family:var(--serif); font-size:clamp(1.6rem,2.5vw,2.5rem); font-weight
 .bar-note { color:#add3c9; font-weight:400; }
 .compare-foot { line-height:1.5; }
 .compare-foot span { display:inline-flex; align-items:center; gap:.55rem; }
-.swatch { width:10px; height:10px; border-radius:2px; display:inline-block; }
-.optical { background:#9cb9a5; }.predicted { background:linear-gradient(140deg,#ff6960,#dbf06a,#00d3af,#3082ea); }
-.viridis .predicted { background:linear-gradient(140deg,#440154,#21918c,#fde725); }
-.compare { position:relative; aspect-ratio:830 / 465; overflow:hidden; isolation:isolate; }
+.compare { position:relative; overflow:hidden; isolation:isolate; }
 .compare img { position:absolute; inset:0; height:100%; width:100%; }
 .compare .input-crop { clip-path:inset(0 calc(100% - var(--split)) 0 0); }
 .split-rule { position:absolute; left:var(--split); height:100%; width:2px; background:#fff; top:0; transform:translateX(-50%); display:grid; align-items:center; }

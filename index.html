@@ -48,36 +48,36 @@
         <div class="result-panel" id="observation-panel">
           <div class="panel-heading"><div><h3>Pool observation</h3><p>Move the slider to compare the left-camera image with VOAStereo’s surface-depth estimate.</p></div></div>
           <div class="observation-grid">
-            <div><figure class="hero-figure">
+            <div><figure class="hero-figure" id="paper-wipe" hidden>
               <div class="compare-bar"><span>Pool observation</span><span class="bar-note">Depth comparison</span></div>
               <div id="compare" class="compare" style="--split:53%">
-                <img id="wipe-depth" src="./assets/voastereo.webp" width="830" height="465" alt="Estimated surface depth for the pool observation">
-                <img id="wipe-input" class="input-crop" src="./assets/optical.webp" width="830" height="465" alt="Optical image from the same viewpoint">
+                <img id="wipe-depth" alt="VOAStereo depth panel from the paper">
+                <img id="wipe-input" class="input-crop" alt="Rectified real input panel from the same paper figure">
                 <span class="split-rule" aria-hidden="true"><span>‹ ›</span></span>
                 <input id="wipe" type="range" min="0" max="100" value="53" aria-label="Percentage of optical image visible">
               </div>
-              <figcaption class="compare-foot"><span><i class="swatch optical"></i>Optical input</span><span><i class="swatch predicted"></i>VOAStereo depth</span></figcaption>
-            </figure><p class="view-note" id="observation-depth-note"></p></div>
-            <div class="capture">
+              <figcaption class="compare-foot"><span>Optical input</span><span>VOAStereo depth</span></figcaption>
+            </figure><p id="wipe-error" role="status" hidden>The paper images could not be loaded.</p></div>
+            <div class="capture" id="capture-views" hidden>
               <h4>Real and simulated views</h4>
               <div class="capture-grid">
-                <figure><a id="capture-real-link" href="./assets/optical.webp"><img id="capture-real" src="./assets/optical.webp" width="830" height="465" alt="Camera observation from the real pool" loading="lazy"></a><figcaption>Real pool</figcaption></figure>
-                <figure><a id="capture-simulation-link" href="./assets/simulation.webp"><img id="capture-simulation" src="./assets/simulation.webp" width="830" height="465" alt="Pool geometry rendered from the registered viewpoint" loading="lazy"></a><figcaption>Registered simulation</figcaption></figure>
+                <figure><a id="capture-real-link"><img id="capture-real" alt="Camera observation from the real pool" loading="lazy"></a><figcaption>Real pool</figcaption></figure>
+                <figure><a id="capture-simulation-link"><img id="capture-simulation" alt="Pool geometry rendered from the registered viewpoint" loading="lazy"></a><figcaption>Registered simulation</figcaption></figure>
                 <figure id="overlay-figure" hidden><a id="capture-overlay-link"><img id="capture-overlay" width="830" height="465" alt="Registration overlay for the real and simulated views" loading="lazy"></a><figcaption>Registration overlay</figcaption></figure>
               </div>
-              <p id="capture-note">The pool observation and its corresponding simulated camera view.</p>
+              <p id="capture-note" hidden></p>
             </div>
           </div>
         </div>
         <div class="result-panel" id="depth-panel" hidden>
-          <div class="panel-heading"><div><h3>Surface depth</h3><p>Compare each method’s estimate with the depth rendered from the registered simulation.</p></div>
-            <label class="select-label">Depth method<select id="method-select"></select></label>
+          <div class="panel-heading"><div><h3>Depth maps from the paper</h3><p>Select a method to compare its depth map with the reference in Fig. 8.</p></div>
+            <label class="select-label" id="depth-select-label" hidden>Depth method<select id="method-select"></select></label>
           </div>
-          <div class="depth-grid">
-            <figure><img id="depth-reference" src="./assets/reference.webp" alt="Reference depth rendered from the registered camera viewpoint" width="830" height="465" loading="lazy"><figcaption>Simulation reference</figcaption></figure>
-            <figure><img id="depth-image" src="./assets/voastereo.webp" alt="VOAStereo depth prediction" width="830" height="465" loading="lazy"><figcaption id="depth-name">VOAStereo</figcaption></figure>
+          <div class="depth-grid" id="paper-depth-grid" hidden>
+            <figure><img id="depth-reference" alt="Reference depth panel from the paper" loading="lazy"><figcaption id="depth-reference-label">Reference depth</figcaption></figure>
+            <figure><img id="depth-image" alt="Selected method’s depth panel from the paper" loading="lazy"><figcaption id="depth-name"></figcaption></figure>
           </div>
-          <div class="depth-scale"><img id="depth-scale-image" alt="Depth color scale" hidden><p id="depth-note"></p></div>
+          <div class="depth-scale" id="depth-scale" hidden><img id="depth-scale-image" alt="Depth color scale from the paper" hidden><p id="depth-note"></p></div>
           <p class="view-note" id="depth-method-note"></p>
         </div>
         <div class="result-panel" id="cloud-panel" hidden>
