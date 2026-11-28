@@ -151,9 +151,11 @@
     "radius": 1.86
   },
   "video": {
-    "original": "/api/media/1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea",
-    "mediaId": "1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea",
+    "original": "/api/media/1795837927096-1f4bfe63-13b2-4503-a6d4-9f9f08db04af",
+    "mediaId": "1795837927096-1f4bfe63-13b2-4503-a6d4-9f9f08db04af",
+    "supersedes": ["1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea"],
+    "pagesSrc": "./media/VOAStereo_TIM.web.mp4?v=7a987672af1a",
     "title": "VOAStereo project video",
-    "poster": "./assets/project-video.webp"
+    "poster": "./assets/project-video.webp?v=6e66fd6c00bf"
   }
 }

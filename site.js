@@ -2,7 +2,6 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const query = new URLSearchParams(location.search);
-  const featuredId = '1795793109038-0a420f8c-0cbb-4886-9c1d-8ffa3e1cd2ea';
   const githubPages = location.hostname === 'ethanzhang-sjtu.github.io';
   const mediaURL = path => path.startsWith('/api/') ? window.voaApi(path) : new URL(path, document.baseURI).href;
   const movie = byId('project-video');
@@ -11,7 +10,7 @@
   let catalog = {clouds:[], depth:{methods:[]}}, uploads = [], videos = [], clouds = [];
   let view = ['depth','cloud'].includes(query.get('view')) ? query.get('view') : 'observation';
   let pendingId = query.get('media'), comparisonLoaded = false, libraryFailed = false, comparisonFailed = false;
-  let movieId = null, sources = [], currentSource = '';
+  let chosenVideoId = null, movieId = null, sources = [], currentSource = '';
   let selectedCloud = null, disposeCloud = null;
   const sharedCamera = {yaw:0, pitch:0, zoom:1};
 
@@ -123,16 +122,39 @@
     return names.some(value => normalize(value) === normalize(item.title));
   }
 
+  function buildVideos() {
+    const feature = catalog.video;
+    const id = feature?.mediaId;
+    const superseded = new Set(feature?.supersedes || []);
+    const available = comparisonLoaded ? uploads.filter(item => item.kind === 'video') : [];
+    videos = available.filter(item => item.id !== id && !superseded.has(item.id))
+      .map(item => ({id:item.id, label:item.title, original:item.url}));
+    if (id) videos.unshift({id, label:feature.title || 'Project video', featured:true,
+      original:feature.original || '/api/media/' + encodeURIComponent(id)});
+
+    const archiveId = [pendingId, chosenVideoId].find(value => superseded.has(value));
+    if (archiveId) {
+      const archived = available.find(item => item.id === archiveId);
+      videos.push({id:archiveId, label:archived?.title || 'Archived project video',
+        original:archived?.url || '/api/media/' + encodeURIComponent(archiveId)});
+    }
+    setOptions(videoSelect, videos);
+    // An archived link can play its original file without advertising it in the menu.
+    if (archiveId) {
+      const option = videoSelect.options[videos.length - 1];
+      option.hidden = true; option.disabled = true;
+    }
+    const selected = videos.find(row => row.id === chosenVideoId);
+    if (selected || id) videoSelect.value = selected?.id || id;
+    else videoSelect.selectedIndex = -1;
+    byId('video-label').hidden = id ? videos.length < 2 : !videos.length;
+  }
+
   function buildLibrary() {
-    const feature = catalog.video || {};
-    const id = feature.mediaId || featuredId;
-    const remoteMovie = uploads.find(item => item.id === id && item.kind === 'video');
-    videos = [{id, label:feature.title || remoteMovie?.title || 'VOAStereo_TIM', featured:true,
-      original:feature.original || remoteMovie?.url || '/api/media/' + encodeURIComponent(id)}];
+    buildVideos();
     const curated = (catalog.clouds || []).filter(row => row.id && row.label && row.preview);
     clouds = curated.map(row => ({...row, curated:true}));
     for (const item of uploads) {
-      if (item.kind === 'video' && item.id !== id) videos.push({id:item.id, label:item.title, original:item.url});
       if (item.kind !== 'cloud') continue;
       const match = clouds.find(row => row.mediaId === item.id) || clouds.find(row => row.curated && isKnownCloud(row, item));
       if (match) {
@@ -142,14 +164,12 @@
         clouds.push({id:item.id, label:item.title, preview:item.url, original:item.url});
       }
     }
-    setOptions(videoSelect, videos);
     setOptions(cloudSelect, clouds);
-    byId('video-label').hidden = videos.length < 2;
     byId('cloud-label').hidden = !clouds.length;
     if (pendingId && comparisonLoaded) {
       const video = videos.find(row => row.id === pendingId);
       const cloud = clouds.find(row => row.id === pendingId || row.mediaId === pendingId || row.uploadIds?.includes(pendingId));
-      if (video) { videoSelect.value = video.id; scrollToSection('video'); pendingId = null; }
+      if (video) { chosenVideoId = video.id; videoSelect.value = video.id; scrollToSection('video'); pendingId = null; }
       if (cloud) { cloudSelect.value = cloud.id; view = 'cloud'; scrollToSection('media'); pendingId = null; }
     }
     showVideo();
@@ -162,24 +182,38 @@
 
   function showVideo() {
     const row = videos.find(entry => entry.id === videoSelect.value);
-    if (!row) return;
+    const link = byId('video-original');
+    const message = byId('video-message');
+    if (!row) {
+      if (movieId) {
+        movieId = null; sources = []; currentSource = '';
+        movie.removeAttribute('src'); movie.removeAttribute('poster'); movie.load();
+      }
+      link.hidden = true;
+      message.textContent = !comparisonLoaded ? 'Loading project video…' : videos.length
+        ? 'Select an uploaded video to play.' : 'The project video is unavailable. Retry loading the media below.';
+      return;
+    }
     const originals = mediaURL(row.original);
     const candidates = [];
-    if (row.featured && githubPages) candidates.push(mediaURL('./media/VOAStereo_TIM.web.mp4'));
+    if (row.featured && githubPages && catalog.video.pagesSrc) candidates.push(mediaURL(catalog.video.pagesSrc));
     candidates.push(originals);
     sources = [...new Set(candidates)];
-    const link = byId('video-original');
     link.href = originals; link.hidden = false;
     movie.setAttribute('aria-label', row.label);
     if (row.featured && catalog.video?.poster) movie.poster = catalog.video.poster;
     else movie.removeAttribute('poster');
-    if (movieId === row.id && sources.includes(currentSource)) return;
+    if (movieId === row.id && sources.includes(currentSource)) {
+      if (!movie.error) message.textContent = row.label;
+      return;
+    }
     movieId = row.id;
-    byId('video-message').textContent = row.label;
+    message.textContent = row.label;
     currentSource = sources[0];
     movie.src = currentSource;
   }
   movie.addEventListener('error', () => {
+    if (!movieId) return;
     const index = sources.indexOf(currentSource);
     if (index >= 0 && index + 1 < sources.length) {
       currentSource = sources[index + 1];
@@ -188,7 +222,7 @@
       byId('video-message').textContent = 'This video could not be played. The original file is available here.';
     }
   });
-  videoSelect.addEventListener('change', () => { pendingId = null; showVideo(); });
+  videoSelect.addEventListener('change', () => { pendingId = null; chosenVideoId = videoSelect.value; showVideo(); });
 
   function stopCloud() {
     if (disposeCloud) disposeCloud();
